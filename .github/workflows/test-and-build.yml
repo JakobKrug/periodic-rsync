@@ -1,0 +1,61 @@
+name: Docker Integration Test
+
+on: [push]
+
+jobs:
+  test-puller:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Mock Server and Keys
+        run: |
+          # 1. Create a dummy SSH key for the container to mount
+          ssh-keygen -t rsa -N "" -f ./private_key
+          
+          # 2. Create a fake source backup folder
+          mkdir -p /tmp/mock_server/backups
+          echo "test data" > /tmp/mock_server/backups/backup_v1.zip
+
+      - name: Build and Start Container
+        env:
+          # Tell rsync to just copy locally for the test
+          SOURCE: /mock_server/backups/
+          CRON_TIMER: "* * * * *"
+        run: |
+          docker compose build
+          # Start with custom env and volume for testing
+          docker run -d --name test-container \
+            -v $(pwd)/backups_dest:/data \
+            -v /tmp/mock_server:/mock_server:ro \
+            -v ./private_key:/root/.ssh/id_rsa:ro \
+            -e SOURCE=$SOURCE \
+            -e CRON_TIMER="$CRON_TIMER" \
+            periodic-rsync
+
+      - name: Wait and Verify Sync
+        run: |
+          echo "Waiting for cron to trigger (65s)..."
+          sleep 65
+          
+          # Check if the file exists in the destination
+          if [ -f "./backups_dest/backup_v1.zip" ]; then
+            echo "SUCCESS: Backup file synced correctly!"
+          else
+            echo "ERROR: Backup file not found!"
+            docker logs test-container
+            exit 1
+          fi
+
+      - name: Test Duplicate Logic (Add new file)
+        run: |
+          echo "new data" > /tmp/mock_server/backups/backup_v2.zip
+          echo "Waiting for second sync..."
+          sleep 65
+          
+          if [ -f "./backups_dest/backup_v2.zip" ]; then
+            echo "SUCCESS: Incremental sync works!"
+          else
+            exit 1
+          fi
