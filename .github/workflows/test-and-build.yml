@@ -10,34 +10,41 @@ jobs:
 
       - name: Set up Mock Environment
         run: |
-          # Generate dummy key for testing
           ssh-keygen -t rsa -N "" -f ./private_key
-          
           mkdir -p /tmp/mock_server/backups
-          echo "Test" > /tmp/mock_server/backups/Backup_001.zip
+          echo "Test Data" > /tmp/mock_server/backups/Backup_001.zip
           mkdir -p $(pwd)/backups_dest
 
-      - name: Build and Run Test
-        env:
-          SOURCE: /mock_server/backups/
-          CRON_TIMER: "* * * * *"
+      - name: Build and Start
         run: |
           docker compose build
+          # Start the container using the image we just built
           docker run -d --name test-container \
             -v $(pwd)/backups_dest:/data \
             -v /tmp/mock_server:/mock_server:ro \
             -v $(pwd)/private_key:/tmp/private_key:ro \
-            -e SOURCE=$SOURCE \
-            -e CRON_TIMER="$CRON_TIMER" \
+            -e SOURCE=/mock_server/backups/ \
+            -e CRON_TIMER="* * * * *" \
             periodic-rsync:latest
 
-      - name: Verify Sync
+      - name: Polling Verification (Resilient)
         run: |
-          echo "Waiting 65s for cron..."
-          sleep 65
-          if [ -f "./backups_dest/Backup_001.zip" ]; then
-            echo "SUCCESS: File synced correctly."
-          else
-            docker logs test-container
-            exit 1
-          fi
+          echo "Waiting for sync (max 90s)..."
+          # Loop 90 times, sleeping 1s each time
+          for i in {1..90}; do
+            if [ -f "./backups_dest/Backup_001.zip" ]; then
+              echo "SUCCESS: File synced in $i seconds."
+              exit 0
+            fi
+            sleep 1
+          done
+          
+          echo "ERROR: Timeout reached. Printing logs:"
+          docker logs test-container
+          exit 1
+
+      - name: Test Container Health
+        if: always()
+        run: |
+          # Ensure the container didn't crash
+          docker inspect -f '{{.State.Running}}' test-container | grep "true"
