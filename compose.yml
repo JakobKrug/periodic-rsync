@@ -1,11 +1,12 @@
 services:
-  periodic-rsync:
+  gtnh-sync:
     build: .
+    image: periodic-rsync:latest
     container_name: periodic-rsync
     restart: unless-stopped
-    volumes:
-      - ./backups:/data
-      - ./id_rsa:/root/.ssh/id_rsa:ro
     environment:
-      - SOURCE=user@your-server-ip:/path/backup/folder/
+      - SOURCE=user@your-server-ip:/path/to/backups/
       - CRON_TIMER=0 * * * *
+    volumes:
+      - ./backups_destination:/data
+      - ./private_key:/tmp/private_key:ro
