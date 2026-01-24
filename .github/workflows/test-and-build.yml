@@ -26,6 +26,8 @@ jobs:
             -e SOURCE=/mock_server/backups/ \
             -e CRON_TIMER="* * * * *" \
             periodic-rsync:latest
+          # Trigger the script manually once so we don't wait 60s
+          docker exec test-container /usr/local/bin/sync-backups.sh
 
       - name: Polling Verification (Resilient)
         run: |
