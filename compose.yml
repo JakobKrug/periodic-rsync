@@ -1,0 +1,11 @@
+services:
+  periodic-rsync:
+    build: .
+    container_name: periodic-rsync
+    restart: unless-stopped
+    volumes:
+      - ./backups:/data
+      - ./id_rsa:/root/.ssh/id_rsa:ro
+    environment:
+      - SOURCE=user@your-server-ip:/path/backup/folder/
+      - CRON_TIMER=0 * * * *
