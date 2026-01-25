@@ -2,7 +2,7 @@ FROM alpine:latest
 
 RUN apk add --no-cache rsync openssh-client util-linux
 
-RUN echo '#!/bin/sh\n\
+RUN echo -e '#!/bin/sh\n\
     flock -n /tmp/gtnh_sync.lock rsync -avz -e "ssh -o StrictHostKeyChecking=no" $SOURCE /data/' > /usr/local/bin/sync-backups.sh \
     && chmod +x /usr/local/bin/sync-backups.sh
 
