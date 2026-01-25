@@ -1,10 +1,10 @@
 FROM alpine:3.20
 
 RUN apk add --no-cache \
-    rsync=3.3.0-r0 \
-    openssh-client=9.8_p1-r1 \
-    util-linux=2.40.2-r2 \
-    dcron=4.5-r7
+    rsync \
+    openssh-client \
+    util-linux \
+    dcron
 
 COPY entrypoint.sh /entrypoint.sh
 COPY sync-backups.sh /usr/local/bin/sync-backups.sh
