@@ -12,40 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Mock Environment
-        run: |
-          ssh-keygen -t rsa -N "" -f ./private_key
-          mkdir -p /tmp/mock_server/backups
-          echo "GTNH Test Data" > /tmp/mock_server/backups/test_file.zip
-          mkdir -p $(pwd)/dest
+      - name: Setup BATS
+        uses: bats-core/bats-action@2.0.0
 
-      - name: Build Local Image for Testing
-        run: docker build -t periodic-rsync:test .
-
-      - name: Run Integration Test
-        run: |
-          docker run -d --name test-container \
-            -v $(pwd)/dest:/data \
-            -v /tmp/mock_server:/mock_server:ro \
-            -v $(pwd)/private_key:/tmp/private_key:ro \
-            -e SOURCE=/mock_server/backups/ \
-            -e CRON_TIMER="* * * * *" \
-            periodic-rsync:test
-          
-          echo "Kicking script manually to verify logic..."
-          docker exec test-container /usr/local/bin/sync-backups.sh
-          
-          if [ -f "./dest/test_file.zip" ]; then
-            echo "Integration Test Passed!"
-            docker rm -f test-container
-          else
-            echo "Integration Test Failed!"
-            docker logs test-container
-            exit 1
-          fi
+      - name: Run Integration Tests
+        run: bats tests/sync_test.bats
 
   publish:
     needs: test
+    # Only publish image if merged into main
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
