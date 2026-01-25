@@ -1,4 +1,6 @@
 #!/bin/sh
+set -e
+
 printenv | grep -v "no_proxy" > /etc/environment
 
 mkdir -p /root/.ssh
@@ -9,4 +11,6 @@ fi
 
 echo "$CRON_TIMER . /etc/environment; /usr/local/bin/sync-backups.sh" > /etc/crontabs/root
 
-exec crond -f -l 2
+trap "kill $!" TERM INT
+exec crond -f -l 2 &
+wait
