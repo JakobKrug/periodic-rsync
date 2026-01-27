@@ -1,4 +1,7 @@
 #!/bin/sh
+set -e
+
+# Save env vars for cron
 printenv | grep -v "no_proxy" > /etc/environment
 
 mkdir -p /root/.ssh
@@ -7,6 +10,14 @@ if [ -f /tmp/private_key ]; then
     chmod 600 /root/.ssh/id_rsa
 fi
 
-echo "$CRON_TIMER . /etc/environment; /usr/local/bin/sync-backups.sh" > /etc/crontabs/root
+echo "Settings CRON Timer to: $CRON_TIMER"
+# Setup Cron
+echo "$CRON_TIMER . /etc/environment; /sync-backups.sh" > /etc/crontabs/root
 
-exec crond -f -l 2
+# Start crond in the foreground. 
+# 'exec' makes crond PID 1, so it receives SIGTERM directly.
+echo "Starting Cron..."
+crond -l 2 &
+
+echo "Container Started"
+exec tail -f /dev/null
