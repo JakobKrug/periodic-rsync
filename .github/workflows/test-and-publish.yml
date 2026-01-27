@@ -14,6 +14,10 @@ jobs:
 
       - name: Setup BATS
         uses: bats-core/bats-action@2.0.0
+        with:
+          support-path: ${{ github.workspace }}/tests/libs/bats-support
+          assert-path: ${{ github.workspace }}/tests/libs/bats-assert
+          file-path: ${{ github.workspace }}/tests/libs/bats-file
 
       - name: Run Integration Tests
         run: bats tests/sync_test.bats
