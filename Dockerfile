@@ -7,10 +7,10 @@ RUN apk add --no-cache \
     dcron
 
 COPY entrypoint.sh /entrypoint.sh
-COPY sync-backups.sh /usr/local/bin/sync-backups.sh
+COPY sync-backups.sh /sync-backups.sh
 
-RUN chmod +x /entrypoint.sh /usr/local/bin/sync-backups.sh && \
-    mkdir -p /root/.ssh && \
+RUN chmod +x /entrypoint.sh /sync-backups.sh && \
+    mkdir /root/.ssh && \
     chmod 700 /root/.ssh
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
