@@ -14,6 +14,6 @@ RUN chmod +x /entrypoint.sh /sync-backups.sh && \
     chmod 700 /root/.ssh
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD pgrep crond > /dev/null || exit 1
+    CMD sh -c 'pgrep crond >/dev/null && [ ! -f /tmp/private_key_invalid ] || exit 1'
 
 ENTRYPOINT ["/entrypoint.sh"]
