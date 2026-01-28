@@ -10,7 +10,7 @@ if [ -f /tmp/private_key ]; then
     chmod 600 /root/.ssh/id_rsa
 fi
 
-echo "Settings CRON Timer to: $CRON_TIMER"
+echo "Setting CRON Timer to: $CRON_TIMER"
 # Setup Cron
 echo "$CRON_TIMER . /etc/environment; /sync-backups.sh" > /etc/crontabs/root
 
