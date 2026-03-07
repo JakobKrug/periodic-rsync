@@ -5,8 +5,16 @@ services:
     container_name: periodic-rsync
     restart: unless-stopped
     environment:
-      - SOURCE=user@your-server-ip:/path/to/backups/
-      - CRON_TIMER=0 * * * *
+      # Multiple tasks using numbered environment variables
+      - TASK_1_SOURCE=user@your-server-ip:/path/to/backups/
+      - TASK_1_DEST=/data/backups/
+      - TASK_1_CRON_TIMER=0 * * * *
+      - TASK_2_SOURCE=user@your-server-ip:/path/to/other/
+      - TASK_2_DEST=/data/other/
+      - TASK_2_CRON_TIMER=30 * * * *
+      # Legacy single-task support (use SOURCE + CRON_TIMER instead of TASK_N_*)
+      # - SOURCE=user@your-server-ip:/path/to/backups/
+      # - CRON_TIMER=0 * * * *
     volumes:
       - ./backups_destination:/data
       - ./private_key:/tmp/private_key:ro
